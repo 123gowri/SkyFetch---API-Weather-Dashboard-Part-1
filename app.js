@@ -1,32 +1,53 @@
-// Step 1: Add your API key
 const apiKey = "dc2c9af6c5395113c3f72d4c1fa782e6";
 
-// Step 2: Choose a city
-const city = "Paris";
+const searchBtn = document.getElementById("search-btn");
+const cityInput = document.getElementById("city-input");
+const weatherContainer = document.getElementById("weather-container");
+const loading = document.getElementById("loading");
+const errorMsg = document.getElementById("error");
 
-// Step 3: Create API URL
-const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
+searchBtn.addEventListener("click", () => {
+    const city = cityInput.value.trim();
+    getWeather(city);
+});
 
-// Step 4: Fetch weather data using Axios
-axios.get(url)
-    .then(function (response) {
+async function getWeather(city) {
 
-        // Step 5: Extract data
-        const data = response.data;
+    if (city === "") {
+        errorMsg.textContent = "Please enter a city name.";
+        weatherContainer.innerHTML = "";
+        return;
+    }
 
-        const cityName = data.name;
-        const temperature = data.main.temp;
-        const description = data.weather[0].description;
-        const iconCode = data.weather[0].icon;
+    try {
+        loading.style.display = "block";
+        errorMsg.textContent = "";
+        weatherContainer.innerHTML = "";
 
-        // Step 6: Update DOM
-        document.getElementById("city").textContent = cityName;
-        document.getElementById("temperature").textContent = "Temperature: " + temperature + "°C";
-        document.getElementById("description").textContent = "Condition: " + description;
-        document.getElementById("icon").src =
-            `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+        const response = await fetch(
+            `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`
+        );
 
-    })
-    .catch(function (error) {
-        console.log("Error fetching weather data:", error);
-    });
+        if (!response.ok) {
+            throw new Error("City not found");
+        }
+
+        const data = await response.json();
+
+        displayWeather(data);
+
+    } catch (error) {
+        errorMsg.textContent = error.message;
+    } finally {
+        loading.style.display = "none";
+    }
+}
+
+function displayWeather(data) {
+    weatherContainer.innerHTML = `
+        <h2>${data.name}</h2>
+        <p>Temperature: ${data.main.temp} °C</p>
+        <p>Weather: ${data.weather[0].description}</p>
+        <p>Humidity: ${data.main.humidity}%</p>
+    `;
+}
